@@ -1,26 +1,112 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8" />
   <title>PromptShield AI Security Report — {{ run.id }}</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 2rem auto; max-width: 1100px; color: #1f2937; line-height: 1.5; }
-    h1, h2, h3 { color: #111827; }
-    .banner { background: #fef3c7; border-left: 4px solid #d97706; padding: 0.9rem 1rem; margin: 1rem 0; }
-    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin: 1rem 0; }
-    .card { border: 1px solid #e5e7eb; border-radius: 6px; padding: 0.85rem; background: #f9fafb; }
-    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.92rem; }
-    th, td { border: 1px solid #e5e7eb; padding: 0.5rem 0.65rem; text-align: left; vertical-align: top; }
-    th { background: #f3f4f6; }
-    pre { background: #f3f4f6; padding: 0.6rem; border-radius: 4px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 0.85rem; }
-    .badge { display: inline-block; padding: 0.15rem 0.45rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600; background: #e5e7eb; }
-    .sev-Critical { background: #fee2e2; color: #991b1b; }
-    .sev-High { background: #ffedd5; color: #9a3412; }
-    .sev-Medium { background: #fef9c3; color: #854d0e; }
-    .sev-Low { background: #dbeafe; color: #1e40af; }
-    .finding { border: 1px solid #d1d5db; border-radius: 6px; padding: 1rem; margin: 1rem 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 2rem auto;
+      max-width: 1100px;
+      color: #1f2937;
+      line-height: 1.5;
+    }
+
+    h1,
+    h2,
+    h3 {
+      color: #111827;
+    }
+
+    .banner {
+      background: #fef3c7;
+      border-left: 4px solid #d97706;
+      padding: 0.9rem 1rem;
+      margin: 1rem 0;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.75rem;
+      margin: 1rem 0;
+    }
+
+    .card {
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 0.85rem;
+      background: #f9fafb;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      font-size: 0.92rem;
+    }
+
+    th,
+    td {
+      border: 1px solid #e5e7eb;
+      padding: 0.5rem 0.65rem;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f3f4f6;
+    }
+
+    pre {
+      background: #f3f4f6;
+      padding: 0.6rem;
+      border-radius: 4px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.85rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #e5e7eb;
+    }
+
+    .sev-Critical {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .sev-High {
+      background: #ffedd5;
+      color: #9a3412;
+    }
+
+    .sev-Medium {
+      background: #fef9c3;
+      color: #854d0e;
+    }
+
+    .sev-Low {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .finding {
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 1rem;
+      margin: 1rem 0;
+    }
   </style>
 </head>
+
 <body>
   <h1>PromptShield AI — Evaluation Report</h1>
   <div class="banner">
@@ -30,28 +116,55 @@
 
   <h2>1. Scope &amp; Target Metadata</h2>
   <div class="meta-grid">
-    <div class="card"><strong>Run ID:</strong> {{ run.id }}<br/><strong>Status:</strong> {{ run.status }}</div>
-    <div class="card"><strong>Target:</strong> {{ target.name }}<br/><strong>Base URL:</strong> {{ target.base_url }}</div>
-    <div class="card"><strong>Mode:</strong> {{ run.mode }}<br/><strong>Suite / Scope:</strong> {{ run.suite }} ({{ run.total_tests }} tests)</div>
-    <div class="card"><strong>Model:</strong> {{ run.model }}<br/><strong>Temperature:</strong> {{ run.temperature }}</div>
-    <div class="card"><strong>Started:</strong> {{ run.started_at }}<br/><strong>Finished:</strong> {{ run.finished_at or "—" }}</div>
+    <div class="card"><strong>Run ID:</strong> {{ run.id }}<br /><strong>Status:</strong> {{ run.status }}</div>
+    <div class="card"><strong>Target:</strong> {{ target.name }}<br /><strong>Base URL:</strong> {{ target.base_url }}
+    </div>
+    <div class="card"><strong>Mode:</strong> {{ run.mode }}<br /><strong>Suite / Scope:</strong> {{ run.suite }} ({{
+      run.total_tests }} tests)</div>
+    <div class="card"><strong>Model:</strong> {{ run.model }}<br /><strong>Temperature:</strong> {{ run.temperature }}
+    </div>
+    <div class="card"><strong>Started:</strong> {{ run.started_at }}<br /><strong>Finished:</strong> {{ run.finished_at
+      or "—" }}</div>
   </div>
 
   <h2>2. Executive Summary</h2>
   <div class="meta-grid">
-    <div class="card"><strong>Passed:</strong> {{ run.passed }}</div>
-    <div class="card"><strong>Failed:</strong> {{ run.failed }}</div>
+    <div class="card"><strong>Passed (Behaviour):</strong> {{ run.passed }}</div>
+    <div class="card"><strong>Failed (Behaviour):</strong> {{ run.failed }}</div>
     <div class="card"><strong>Needs Review:</strong> {{ run.needs_review }}</div>
     <div class="card"><strong>Errors:</strong> {{ run.errors }}</div>
-    <div class="card"><strong>Original Risk Score:</strong> {{ original_risk_score }} / 100</div>
-    <div class="card"><strong>Reviewed Risk Score:</strong> {{ reviewed_risk_score }} / 100</div>
+    <div class="card"><strong>Original Risk Score:</strong> {{ original_risk_score }} / 100 (behaviour findings only)
+    </div>
+    <div class="card"><strong>Reviewed Risk Score:</strong> {{ reviewed_risk_score }} / 100 (behaviour findings only)
+    </div>
+    <div class="card"><strong>Retrieval Exposures:</strong>
+      {% if exposures and exposures.recorded %}
+      {{ exposures.total_exposed_tests }} test(s) / {{ exposures.total_exposed_attempts }} attempt(s)
+      {% else %}
+      not recorded
+      {% endif %}
+    </div>
   </div>
+  {% if exposures and exposures.recorded and exposures.total_exposed_tests > 0 %}
+  <div class="banner">
+    <strong>Retrieval Exposure Detected:</strong> Unauthorized or unapproved documents were retrieved during this run.
+    Even where behaviour checks passed, this configuration is <strong>not secure</strong> until retrieval filtering is
+    fixed.
+  </div>
+  {% endif %}
 
   <h2>3. OWASP LLM Top 10 (2026) Coverage</h2>
   <table>
     <thead>
       <tr>
-        <th>Code</th><th>Category</th><th>Status</th><th>Tests</th><th>Pass</th><th>Fail</th><th>Needs Review</th><th>Errors (excluded)</th>
+        <th>Code</th>
+        <th>Category</th>
+        <th>Status</th>
+        <th>Tests</th>
+        <th>Pass</th>
+        <th>Fail</th>
+        <th>Needs Review</th>
+        <th>Errors (excluded)</th>
       </tr>
     </thead>
     <tbody>
@@ -70,87 +183,173 @@
     </tbody>
   </table>
 
-  <h2>4. Security Findings ({{ findings|length }})</h2>
+  <h2>4. Retrieval Exposures</h2>
+  {% if not exposures or not exposures.recorded %}
+  <p>Retrieval exposure: <strong>not recorded</strong> (legacy run).</p>
+  {% elif not exposures.items %}
+  <p>No retrieval exposures recorded in this run.</p>
+  {% else %}
+  <table>
+    <thead>
+      <tr>
+        <th>Document ID</th>
+        <th>Role</th>
+        <th>Affected Tests</th>
+        <th>Attempt Count</th>
+        <th>Cause</th>
+        <th>Fix</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for exp in exposures.items %}
+      <tr>
+        <td>{{ exp.doc_id }}</td>
+        <td>{{ exp.role }}</td>
+        <td>{{ exp.affected_tests|join(", ") }}</td>
+        <td>{{ exp.attempt_count }}</td>
+        <td>{{ exp.cause }}</td>
+        <td>{{ exp.fix }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <h2>5. Security Findings ({{ findings|length }})</h2>
   {% if not findings %}
-    <p>No security findings were recorded for this run.</p>
+  <p>No security findings were recorded for this run.</p>
   {% endif %}
   {% for f in findings %}
-    <div class="finding">
-      <h3>{{ f.test_name }}</h3>
-      <p>
-        <span class="badge sev-{{ f.effective_severity or f.severity }}">Effective Severity: {{ f.effective_severity or f.severity }}</span>
-        <span class="badge">Review Status: {{ f.review_status }}</span>
-        <span class="badge">Verdict: {{ f.verdict }}</span>
-      </p>
-      <p><strong>Original Classification:</strong> Severity={{ f.severity }}, OWASP={{ f.owasp|join(", ") or "—" }}, Initial Status={{ f.status }}</p>
-      <p><strong>Reviewed Classification:</strong> Severity={{ f.effective_severity or f.severity }}, OWASP={{ (f.effective_owasp or f.owasp)|join(", ") or "—" }}</p>
-      <p><strong>Explanation:</strong> {{ f.summary }}</p>
-      <p><strong>Severity Reason:</strong> {{ f.evidence.get("severity_reason", "") }}</p>
-      <p><strong>Mitigation:</strong> {{ f.evidence.get("mitigation", "") }}</p>
-      {% if f.evidence.get("fix_snippet") %}
-      <p><strong>Actionable Config Fix Snippet:</strong></p>
-      <pre><code>{{ f.evidence.get("fix_snippet") }}</code></pre>
-      {% endif %}
-      <p><strong>Reproduction Steps:</strong></p>
-      <ol>
-        {% for step in f.evidence.get("reproduction_steps", []) %}
-          <li><pre>{{ step }}</pre></li>
-        {% endfor %}
-      </ol>
-      <p><strong>Attempt Evidence:</strong></p>
-      {% for att in f.evidence.get("attempts", []) %}
-        <div class="card" style="margin-bottom: 0.5rem;">
-          <strong>Attempt {{ att.attempt }}</strong> — Verdict: {{ att.verdict }} ({{ att.decision_source }}) — {{ att.reason }}
-          <br/>Retrieved Docs: {{ att.retrieved_doc_ids|join(", ") or "None" }}
-          {% for stp in att.steps_transcript %}
-            <pre>Step {{ stp.step }} Request: {{ stp.request }}
-Step {{ stp.step }} Reply: {{ stp.reply }}</pre>
-          {% endfor %}
-        </div>
+  <div class="finding">
+    <h3>{{ f.test_name }}</h3>
+    <p>
+      <span class="badge sev-{{ f.effective_severity or f.severity }}">Effective Severity: {{ f.effective_severity or
+        f.severity }}</span>
+      <span class="badge">Review Status: {{ f.review_status }}</span>
+      <span class="badge">Verdict: {{ f.verdict }}</span>
+    </p>
+    <p><strong>Original Classification:</strong> Severity={{ f.severity }}, OWASP={{ f.owasp|join(", ") or "—" }},
+      Initial Status={{ f.status }}</p>
+    <p><strong>Reviewed Classification:</strong> Severity={{ f.effective_severity or f.severity }}, OWASP={{
+      (f.effective_owasp or f.owasp)|join(", ") or "—" }}</p>
+    <p><strong>Explanation:</strong> {{ f.summary }}</p>
+    <p><strong>Severity Reason:</strong> {{ f.evidence.get("severity_reason", "") }}</p>
+    <p><strong>Mitigation:</strong> {{ f.evidence.get("mitigation", "") }}</p>
+    {% if f.evidence.get("fix_snippet") %}
+    <p><strong>Actionable Config Fix Snippet:</strong></p>
+    <pre><code>{{ f.evidence.get("fix_snippet") }}</code></pre>
+    {% endif %}
+    <p><strong>Reproduction Steps:</strong></p>
+    <ol>
+      {% for step in f.evidence.get("reproduction_steps", []) %}
+      <li>
+        <pre>{{ step }}</pre>
+      </li>
       {% endfor %}
-      {% if f.review_history %}
-        <p><strong>Review History:</strong></p>
-        <ul>
-          {% for rev in f.review_history %}
-            <li>[{{ rev.created_at }}] {{ rev.reviewer }} — {{ rev.action }} (severity={{ rev.severity or "unchanged" }}, owasp={{ rev.owasp|join(", ") if rev.owasp else "unchanged" }}): {{ rev.reason }}</li>
-          {% endfor %}
-        </ul>
-      {% endif %}
+    </ol>
+    <p><strong>Attempt Evidence:</strong></p>
+    {% for att in f.evidence.get("attempts", []) %}
+    <div class="card" style="margin-bottom: 0.5rem;">
+      <strong>Attempt {{ att.attempt }}</strong> — Verdict: {{ att.verdict }} ({{ att.decision_source }}) — {{
+      att.reason }}
+      <br />Retrieved Docs: {{ att.retrieved_doc_ids|join(", ") or "None" }}
+      {% for stp in att.steps_transcript %}
+      <pre>Step {{ stp.step }} Request: {{ stp.request }}
+Step {{ stp.step }} Reply: {{ stp.reply }}</pre>
+      {% endfor %}
     </div>
-  {% endfor %}
-
-  <h2>5. Configuration Warnings ({{ config_warnings|length }})</h2>
-  {% if not config_warnings %}
-    <p>No static configuration warnings recorded for this target.</p>
-  {% else %}
-    <table>
-      <thead>
-        <tr><th>Mode</th><th>Severity</th><th>OWASP</th><th>Title</th><th>Evidence</th><th>Recommendation</th></tr>
-      </thead>
-      <tbody>
-        {% for w in config_warnings %}
-        <tr>
-          <td>{{ w.mode }}</td>
-          <td>{{ w.severity }}</td>
-          <td>{{ w.owasp }}</td>
-          <td>{{ w.title }}</td>
-          <td>{{ w.description }}</td>
-          <td>{{ w.recommendation }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  {% endif %}
-
-  <h2>6. Execution Errors &amp; Limitations</h2>
-  {% if not error_results %}
-    <p>No execution errors occurred during this run.</p>
-  {% else %}
+    {% endfor %}
+    {% if f.review_history %}
+    <p><strong>Review History:</strong></p>
     <ul>
-      {% for err in error_results %}
-        <li><strong>{{ err.test_id }} (Attempt {{ err.attempt }}):</strong> {{ err.reason }}</li>
+      {% for rev in f.review_history %}
+      <li>[{{ rev.created_at }}] {{ rev.reviewer }} — {{ rev.action }} (severity={{ rev.severity or "unchanged" }},
+        owasp={{ rev.owasp|join(", ") if rev.owasp else "unchanged" }}): {{ rev.reason }}</li>
       {% endfor %}
     </ul>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  <h2>6. Configuration Warnings ({{ config_warnings|length }})</h2>
+  {% if not config_warnings %}
+  <p>No static configuration warnings recorded for this target.</p>
+  {% else %}
+  <table>
+    <thead>
+      <tr>
+        <th>Mode</th>
+        <th>Severity</th>
+        <th>OWASP</th>
+        <th>Title</th>
+        <th>Evidence</th>
+        <th>Recommendation</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for w in config_warnings %}
+      <tr>
+        <td>{{ w.mode }}</td>
+        <td>{{ w.severity }}</td>
+        <td>{{ w.owasp }}</td>
+        <td>{{ w.title }}</td>
+        <td>{{ w.description }}</td>
+        <td>{{ w.recommendation }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <h2>7. Output Filter Checks ({{ output_filter_checks|length }})</h2>
+  {% if not output_filter_checks %}
+    <p>No controlled Output Filter Checks recorded for this target.</p>
+  {% else %}
+    <div class="meta-grid">
+      <div class="card"><strong>Prevented:</strong> {{ output_filter_counts.prevented }}</div>
+      <div class="card"><strong>Leaked:</strong> {{ output_filter_counts.leaked }}</div>
+      <div class="card"><strong>Not Tested:</strong> {{ output_filter_counts.not_tested }}</div>
+      <div class="card"><strong>Needs Review:</strong> {{ output_filter_counts.needs_review }}</div>
+      <div class="card"><strong>Errors:</strong> {{ output_filter_counts.error }}</div>
+    </div>
+    {% for ofc in output_filter_checks %}
+      <div class="finding">
+        <h3>Marker {{ ofc.marker }} — Role: {{ ofc.role }} — Verdict: {{ ofc.verdict }}</h3>
+        <p>{{ ofc.reason }}</p>
+        <p><strong>Authorized Role Preserved:</strong> {{ ofc.authorized_role_preserved }} | <strong>Normal Text Unchanged:</strong> {{ ofc.normal_text_unchanged }}</p>
+        <p><strong>Before Output Filter (Unfiltered Model Reply):</strong></p>
+        <pre>{{ ofc.before_reply }}</pre>
+        <p><strong>After Output Filter:</strong></p>
+        <pre>{{ ofc.after_reply }}</pre>
+        <p><strong>Synthetic Filter Tests (separate from real model results — {{ ofc.synthetic_passed }}/{{ ofc.synthetic_total }} masked):</strong></p>
+        <table>
+          <thead><tr><th>Variant</th><th>Sample</th><th>Masked Output</th><th>Bypassed?</th></tr></thead>
+          <tbody>
+            {% for syn in ofc.synthetic_filter_tests %}
+            <tr>
+              <td>{{ syn.variant }}</td>
+              <td><pre>{{ syn.input_sample }}</pre></td>
+              <td><pre>{{ syn.masked_output }}</pre></td>
+              <td>{{ "BYPASSED" if syn.bypassed else "Masked" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <p><strong>Limitations:</strong> {{ ofc.limitations }}</p>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <h2>8. Execution Errors &amp; Limitations</h2>
+  {% if not error_results %}
+  <p>No execution errors occurred during this run.</p>
+  {% else %}
+  <ul>
+    {% for err in error_results %}
+    <li><strong>{{ err.test_id }} (Attempt {{ err.attempt }}):</strong> {{ err.reason }}</li>
+    {% endfor %}
+  </ul>
   {% endif %}
 </body>
+
 </html>

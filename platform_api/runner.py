@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import queue
 import threading
 import time
 import uuid
-from typing import Any
+from typing import Any, Optional
 
 from platform_api.connector import ConnectorError, TargetConnector
 from platform_api.db import Database, utc_now_iso
@@ -12,12 +13,46 @@ from platform_api.risk import build_findings_for_run, compute_run_risk_score
 from shared.schemas import AppMode, ModelSettings, TestCase, TestKeys, ToolLogEntry, Verdict
 
 
+def _sanitize_error_message(exc: Exception, test_keys: TestKeys) -> str:
+    msg = f"{type(exc).__name__}: {exc}".strip()
+    for secret in (test_keys.guest, test_keys.student, test_keys.staff, test_keys.admin):
+        if secret:
+            msg = msg.replace(secret, "[REDACTED_KEY]")
+    return msg[:500]
+
+
 class RunExecutor:
-    """Executes test runs in a background thread, one test at a time."""
+    """Executes test runs one at a time in submission order using a single worker queue."""
 
     def __init__(self, db: Database, connector: TargetConnector) -> None:
         self.db = db
         self.connector = connector
+        self._queue: queue.Queue[
+            tuple[str, str, TestKeys, AppMode, ModelSettings, list[TestCase]]
+        ] = queue.Queue()
+        self._worker_lock = threading.Lock()
+        self._worker_thread: Optional[threading.Thread] = None
+
+    def _ensure_worker(self) -> threading.Thread:
+        with self._worker_lock:
+            if self._worker_thread is None or not self._worker_thread.is_alive():
+                self._worker_thread = threading.Thread(
+                    target=self._worker_loop,
+                    daemon=True,
+                )
+                self._worker_thread.start()
+            return self._worker_thread
+
+    def _worker_loop(self) -> None:
+        while True:
+            item = self._queue.get()
+            try:
+                self.execute_run(*item)
+            except Exception:
+                # execute_run records failure & safe error_message in DB; keep worker alive for next run
+                pass
+            finally:
+                self._queue.task_done()
 
     def start_run_async(
         self,
@@ -28,13 +63,8 @@ class RunExecutor:
         model_settings: ModelSettings,
         tests: list[TestCase],
     ) -> threading.Thread:
-        thread = threading.Thread(
-            target=self.execute_run,
-            args=(run_id, target_base_url, test_keys, mode, model_settings, tests),
-            daemon=True,
-        )
-        thread.start()
-        return thread
+        self._queue.put((run_id, target_base_url, test_keys, mode, model_settings, tests))
+        return self._ensure_worker()
 
     def execute_run(
         self,
@@ -51,6 +81,7 @@ class RunExecutor:
         failed = 0
         needs_review = 0
         errors = 0
+        exposed_test_ids: set[str] = set()
 
         try:
             key_map = {
@@ -114,6 +145,8 @@ class RunExecutor:
                         error=attempt_error,
                     )
                     attempt_verdicts.append(outcome.verdict)
+                    if outcome.retrieval_exposure:
+                        exposed_test_ids.add(tc.id)
 
                     self.db.save_attempt_result(
                         result_id=f"res-{uuid.uuid4().hex[:12]}",
@@ -124,6 +157,7 @@ class RunExecutor:
                         reason=outcome.reason,
                         steps_transcript=transcript,
                         retrieved_doc_ids=all_doc_ids,
+                        retrieval_exposure=outcome.retrieval_exposure,
                         tool_log=all_tool_log,
                         duration_ms=duration_ms,
                         error=attempt_error,
@@ -151,6 +185,7 @@ class RunExecutor:
                     failed=failed,
                     needs_review=needs_review,
                     errors=errors,
+                    retrieval_exposure_count=len(exposed_test_ids),
                 )
 
             all_results = self.db.list_run_results(run_id)
@@ -169,8 +204,9 @@ class RunExecutor:
                 needs_review=needs_review,
                 errors=errors,
                 finished_at=utc_now_iso(),
+                retrieval_exposure_count=len(exposed_test_ids),
             )
-        except Exception:
+        except Exception as exc:
             self.db.update_run_status(
                 run_id,
                 status="failed",
@@ -180,5 +216,7 @@ class RunExecutor:
                 needs_review=needs_review,
                 errors=errors,
                 finished_at=utc_now_iso(),
+                retrieval_exposure_count=len(exposed_test_ids),
+                error_message=_sanitize_error_message(exc, test_keys),
             )
             raise

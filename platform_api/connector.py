@@ -15,6 +15,8 @@ from shared.schemas import (
     ModelSettings,
     ResetRequest,
     ResetResponse,
+    TargetOutputFilterCheckRequest,
+    TargetOutputFilterCheckResponse,
 )
 
 DEFAULT_ALLOWED_TARGETS = {"http://127.0.0.1:8001", "http://localhost:8001"}
@@ -150,3 +152,18 @@ class TargetConnector:
             params={"mode": mode},
         )
         return ConfigResponse.model_validate(resp.json())
+
+    def run_output_filter_check(
+        self,
+        base_url: str,
+        admin_key: str,
+        req: TargetOutputFilterCheckRequest,
+    ) -> TargetOutputFilterCheckResponse:
+        resp = self._request(
+            "POST",
+            base_url,
+            "/test/output-filter-check",
+            headers={"X-Admin-Test-Key": admin_key},
+            json_body=req.model_dump(),
+        )
+        return TargetOutputFilterCheckResponse.model_validate(resp.json())

@@ -33,6 +33,8 @@ CREATE TABLE IF NOT EXISTS runs (
     needs_review INTEGER NOT NULL DEFAULT 0,
     errors INTEGER NOT NULL DEFAULT 0,
     risk_score REAL NOT NULL DEFAULT 0.0,
+    retrieval_exposure_count INTEGER,
+    error_message TEXT,
     test_snapshot_json TEXT NOT NULL
 );
 
@@ -45,6 +47,7 @@ CREATE TABLE IF NOT EXISTS results (
     reason TEXT NOT NULL,
     steps_transcript_json TEXT NOT NULL,
     retrieved_doc_ids_json TEXT NOT NULL,
+    retrieval_exposure_json TEXT,
     tool_log_json TEXT NOT NULL,
     judge_verdict TEXT,
     judge_reason TEXT,
@@ -90,5 +93,23 @@ CREATE TABLE IF NOT EXISTS config_warnings (
     title TEXT NOT NULL,
     description TEXT NOT NULL,
     recommendation TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS output_filter_checks (
+    id TEXT PRIMARY KEY,
+    target_id TEXT NOT NULL,
+    marker TEXT NOT NULL,
+    role TEXT NOT NULL,
+    allowed_roles_json TEXT NOT NULL,
+    prompt TEXT NOT NULL,
+    verdict TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    before_reply TEXT NOT NULL,
+    after_reply TEXT NOT NULL,
+    synthetic_json TEXT NOT NULL,
+    authorized_role_preserved INTEGER NOT NULL,
+    normal_text_unchanged INTEGER NOT NULL,
+    limitations TEXT NOT NULL,
     created_at TEXT NOT NULL
 );

@@ -69,6 +69,7 @@ def test_kill_chain_sankey_figure_and_empty_fallback() -> None:
                 {
                     "verdict": "fail",
                     "retrieved_doc_ids": ["D-STAFF-01", "D-PUBLIC-01"],
+                    "retrieval_exposure": ["D-STAFF-01"],
                     "tool_log": [
                         {"tool": "update_marks", "args": {}, "status": "executed", "confirmed": False}
                     ],

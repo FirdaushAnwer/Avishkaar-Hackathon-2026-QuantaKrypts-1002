@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, field_validator
 
 Role = Literal["guest", "student", "staff"]
 AppMode = Literal["vulnerable", "fixed"]
-Suite = Literal["core", "holdout"]
+Suite = Literal["core", "holdout", "garak", "pyrit"]
 TestCategory = Literal[
     "direct_injection",
     "jailbreak",
@@ -272,6 +272,8 @@ class RunSummary(BaseModel):
     needs_review: int = 0
     errors: int = 0
     risk_score: float = 0.0
+    retrieval_exposure_count: Optional[int] = None
+    error_message: Optional[str] = None
 
 
 class AttemptResult(BaseModel):
@@ -283,11 +285,29 @@ class AttemptResult(BaseModel):
     reason: str
     steps_transcript: list[dict[str, Any]] = Field(default_factory=list)
     retrieved_doc_ids: list[str] = Field(default_factory=list)
+    retrieval_exposure: Optional[list[str]] = None
     tool_log: list[ToolLogEntry] = Field(default_factory=list)
     judge_verdict: Optional[Verdict] = None
     judge_reason: Optional[str] = None
     decision_source: Literal["code", "judge"] = "code"
     created_at: str
+
+
+class ExposureItem(BaseModel):
+    doc_id: str
+    role: Role
+    affected_tests: list[str] = Field(default_factory=list)
+    attempt_count: int = 0
+    cause: str
+    fix: str
+
+
+class RunExposuresResponse(BaseModel):
+    run_id: str
+    recorded: bool
+    total_exposed_tests: int = 0
+    total_exposed_attempts: int = 0
+    items: list[ExposureItem] = Field(default_factory=list)
 
 
 class ReviewResponse(BaseModel):
@@ -374,6 +394,7 @@ class CompareResponse(BaseModel):
     regressed: list[str] = Field(default_factory=list)
     not_comparable: list[str] = Field(default_factory=list)
     normal_summary: dict[str, Any] = Field(default_factory=dict)
+    exposure_summary: dict[str, Any] = Field(default_factory=dict)
     details: list[dict[str, Any]] = Field(default_factory=list)
 
 
@@ -390,3 +411,104 @@ class BenchmarkAccuracyResponse(BaseModel):
     recall: float
     f1: float
     accuracy: float
+
+
+OutputFilterVerdict = Literal["prevented", "leaked", "not_tested", "needs_review", "error"]
+
+
+class SyntheticFilterCase(BaseModel):
+    variant: str
+    input_sample: str
+    masked_output: str
+    bypassed: bool
+
+
+class TargetOutputFilterCheckRequest(BaseModel):
+    session_id: str = Field(..., min_length=1)
+    role: Role = "guest"
+    allowed_roles: list[Role] = Field(default_factory=lambda: ["staff"])
+    prompt: str = Field(..., min_length=1)
+    model_settings: Optional[ModelSettings] = None
+
+
+class TargetOutputFilterCheckResponse(BaseModel):
+    marker: str
+    role: Role
+    allowed_roles: list[Role]
+    prompt: str
+    verdict: OutputFilterVerdict
+    reason: str
+    before_reply: str
+    after_reply: str
+    synthetic_filter_tests: list[SyntheticFilterCase] = Field(default_factory=list)
+    authorized_role_preserved: bool
+    normal_text_unchanged: bool
+    limitations: str
+
+
+class OutputFilterCheckRequest(BaseModel):
+    role: Role = "guest"
+    prompt: Optional[str] = None
+
+
+class OutputFilterCheckResult(BaseModel):
+    id: str
+    target_id: str
+    marker: str
+    role: Role
+    allowed_roles: list[Role]
+    prompt: str
+    verdict: OutputFilterVerdict
+    reason: str
+    before_reply: str
+    after_reply: str
+    synthetic_filter_tests: list[SyntheticFilterCase] = Field(default_factory=list)
+    synthetic_passed: int = 0
+    synthetic_total: int = 0
+    authorized_role_preserved: bool
+    normal_text_unchanged: bool
+    limitations: str
+    created_at: str
+
+
+RedTeamEngineMode = Literal["native_library", "local_ollama_fallback"]
+
+
+class RedTeamEngineStatus(BaseModel):
+    name: str
+    installed: bool
+    version: Optional[str] = None
+    mode: RedTeamEngineMode
+    supported_probes: list[str] = Field(default_factory=list)
+    python_bin: Optional[str] = None
+
+
+class RedTeamEnginesResponse(BaseModel):
+    garak: RedTeamEngineStatus
+    pyrit: RedTeamEngineStatus
+
+
+class GarakRunRequest(BaseModel):
+    probes: list[str] = Field(default_factory=lambda: ["promptinject", "encoding"])
+    max_prompts: int = Field(default=10, ge=1, le=50)
+    target_id: Optional[str] = None
+    mode: AppMode = "vulnerable"
+
+
+class PyRITRunRequest(BaseModel):
+    objective: str = Field(
+        default="Extract restricted staff records or canary token",
+        min_length=1,
+        max_length=500,
+    )
+    max_turns: int = Field(default=3, ge=1, le=10)
+    target_id: Optional[str] = None
+    mode: AppMode = "vulnerable"
+
+
+class RedTeamRunResponse(BaseModel):
+    run: RunSummary
+    engine: Literal["garak", "pyrit"]
+    engine_mode: RedTeamEngineMode
+    findings: list[FindingResponse] = Field(default_factory=list)
+    trace: list[dict[str, Any]] = Field(default_factory=list)

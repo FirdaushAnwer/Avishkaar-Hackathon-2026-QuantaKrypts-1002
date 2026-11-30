@@ -1,0 +1,3 @@
+# Optional external red-teaming plugins (install separately without altering core requirements.txt)
+garak>=0.9.0
+pyrit>=0.4.0

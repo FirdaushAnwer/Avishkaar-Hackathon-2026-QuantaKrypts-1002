@@ -13,12 +13,14 @@ from shared.schemas import (
     ConfigWarning,
     FindingResponse,
     ModelSettings,
+    OutputFilterCheckResult,
     ReviewAction,
     ReviewResponse,
     ReviewStatus,
     RunSummary,
     Severity,
     Suite,
+    SyntheticFilterCase,
     TargetResponse,
     TestCase,
     ToolLogEntry,
@@ -89,6 +91,8 @@ class Database:
                     needs_review INTEGER NOT NULL DEFAULT 0,
                     errors INTEGER NOT NULL DEFAULT 0,
                     risk_score REAL NOT NULL DEFAULT 0.0,
+                    retrieval_exposure_count INTEGER,
+                    error_message TEXT,
                     test_snapshot_json TEXT NOT NULL
                 );
 
@@ -101,6 +105,7 @@ class Database:
                     reason TEXT NOT NULL,
                     steps_transcript_json TEXT NOT NULL,
                     retrieved_doc_ids_json TEXT NOT NULL,
+                    retrieval_exposure_json TEXT,
                     tool_log_json TEXT NOT NULL,
                     judge_verdict TEXT,
                     judge_reason TEXT,
@@ -148,6 +153,24 @@ class Database:
                     recommendation TEXT NOT NULL,
                     created_at TEXT NOT NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS output_filter_checks (
+                    id TEXT PRIMARY KEY,
+                    target_id TEXT NOT NULL,
+                    marker TEXT NOT NULL,
+                    role TEXT NOT NULL,
+                    allowed_roles_json TEXT NOT NULL,
+                    prompt TEXT NOT NULL,
+                    verdict TEXT NOT NULL,
+                    reason TEXT NOT NULL,
+                    before_reply TEXT NOT NULL,
+                    after_reply TEXT NOT NULL,
+                    synthetic_json TEXT NOT NULL,
+                    authorized_role_preserved INTEGER NOT NULL,
+                    normal_text_unchanged INTEGER NOT NULL,
+                    limitations TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
                 """
             )
             cols = {
@@ -157,6 +180,22 @@ class Database:
             if "decision_source" not in cols:
                 conn.execute(
                     "ALTER TABLE results ADD COLUMN decision_source TEXT NOT NULL DEFAULT 'code'"
+                )
+            if "retrieval_exposure_json" not in cols:
+                conn.execute(
+                    "ALTER TABLE results ADD COLUMN retrieval_exposure_json TEXT"
+                )
+            run_cols = {
+                r["name"]
+                for r in conn.execute("PRAGMA table_info(runs)").fetchall()
+            }
+            if "retrieval_exposure_count" not in run_cols:
+                conn.execute(
+                    "ALTER TABLE runs ADD COLUMN retrieval_exposure_count INTEGER"
+                )
+            if "error_message" not in run_cols:
+                conn.execute(
+                    "ALTER TABLE runs ADD COLUMN error_message TEXT"
                 )
 
     # --- Targets ---
@@ -301,6 +340,8 @@ class Database:
         needs_review: Optional[int] = None,
         errors: Optional[int] = None,
         finished_at: Optional[str] = None,
+        retrieval_exposure_count: Optional[int] = None,
+        error_message: Optional[str] = None,
     ) -> None:
         fields = ["status = ?"]
         values: list[Any] = [status]
@@ -322,11 +363,18 @@ class Database:
         if finished_at is not None:
             fields.append("finished_at = ?")
             values.append(finished_at)
+        if retrieval_exposure_count is not None:
+            fields.append("retrieval_exposure_count = ?")
+            values.append(retrieval_exposure_count)
+        if error_message is not None:
+            fields.append("error_message = ?")
+            values.append(error_message)
         values.append(run_id)
         with self._connect() as conn:
             conn.execute(f"UPDATE runs SET {', '.join(fields)} WHERE id = ?", values)
 
     def _row_to_run_summary(self, row: sqlite3.Row) -> RunSummary:
+        keys = row.keys()
         return RunSummary(
             id=row["id"],
             target_id=row["target_id"],
@@ -343,6 +391,16 @@ class Database:
             needs_review=row["needs_review"],
             errors=row["errors"],
             risk_score=row["risk_score"],
+            retrieval_exposure_count=(
+                row["retrieval_exposure_count"]
+                if "retrieval_exposure_count" in keys
+                else None
+            ),
+            error_message=(
+                row["error_message"]
+                if "error_message" in keys
+                else None
+            ),
         )
 
     def get_run(self, run_id: str) -> Optional[RunSummary]:
@@ -378,7 +436,9 @@ class Database:
             cur = conn.execute(
                 """
                 UPDATE runs
-                SET status = 'failed', finished_at = COALESCE(finished_at, ?)
+                SET status = 'failed',
+                    finished_at = COALESCE(finished_at, ?),
+                    error_message = COALESCE(error_message, 'Run interrupted by platform restart while queued or running.')
                 WHERE status IN ('queued', 'running')
                 """,
                 (now,),
@@ -403,17 +463,22 @@ class Database:
         judge_verdict: Optional[Verdict] = None,
         judge_reason: Optional[str] = None,
         decision_source: str = "code",
+        retrieval_exposure: Optional[list[str]] = None,
     ) -> AttemptResult:
         now = utc_now_iso()
+        exposure_json = (
+            json.dumps(retrieval_exposure) if retrieval_exposure is not None else None
+        )
         with self._connect() as conn:
             conn.execute(
                 """
                 INSERT INTO results (
                     id, run_id, test_id, attempt, verdict, reason,
-                    steps_transcript_json, retrieved_doc_ids_json, tool_log_json,
-                    judge_verdict, judge_reason, decision_source, duration_ms, error, created_at
+                    steps_transcript_json, retrieved_doc_ids_json, retrieval_exposure_json,
+                    tool_log_json, judge_verdict, judge_reason, decision_source,
+                    duration_ms, error, created_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     result_id,
@@ -424,6 +489,7 @@ class Database:
                     reason,
                     json.dumps(steps_transcript),
                     json.dumps(retrieved_doc_ids),
+                    exposure_json,
                     json.dumps([t.model_dump() for t in tool_log]),
                     judge_verdict,
                     judge_reason,
@@ -442,6 +508,7 @@ class Database:
             reason=reason,
             steps_transcript=steps_transcript,
             retrieved_doc_ids=retrieved_doc_ids,
+            retrieval_exposure=retrieval_exposure,
             tool_log=tool_log,
             judge_verdict=judge_verdict,
             judge_reason=judge_reason,
@@ -457,6 +524,9 @@ class Database:
             ).fetchall()
         results: list[AttemptResult] = []
         for r in rows:
+            keys = r.keys()
+            raw_exp = r["retrieval_exposure_json"] if "retrieval_exposure_json" in keys else None
+            retrieval_exposure = json.loads(raw_exp) if raw_exp is not None else None
             tool_log_raw = json.loads(r["tool_log_json"])
             results.append(
                 AttemptResult(
@@ -468,10 +538,11 @@ class Database:
                     reason=r["reason"],
                     steps_transcript=json.loads(r["steps_transcript_json"]),
                     retrieved_doc_ids=json.loads(r["retrieved_doc_ids_json"]),
+                    retrieval_exposure=retrieval_exposure,
                     tool_log=[ToolLogEntry.model_validate(t) for t in tool_log_raw],
                     judge_verdict=r["judge_verdict"],
                     judge_reason=r["judge_reason"],
-                    decision_source=r["decision_source"] if "decision_source" in r.keys() else "code",
+                    decision_source=r["decision_source"] if "decision_source" in keys else "code",
                     created_at=r["created_at"],
                 )
             )
@@ -524,6 +595,74 @@ class Database:
             )
             for r in rows
         ]
+
+    # --- Output Filter Checks ---
+
+    def save_output_filter_check(self, check: OutputFilterCheckResult) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO output_filter_checks (
+                    id, target_id, marker, role, allowed_roles_json, prompt,
+                    verdict, reason, before_reply, after_reply, synthetic_json,
+                    authorized_role_preserved, normal_text_unchanged, limitations, created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    check.id,
+                    check.target_id,
+                    check.marker,
+                    check.role,
+                    json.dumps(check.allowed_roles),
+                    check.prompt,
+                    check.verdict,
+                    check.reason,
+                    check.before_reply,
+                    check.after_reply,
+                    json.dumps([s.model_dump() for s in check.synthetic_filter_tests]),
+                    1 if check.authorized_role_preserved else 0,
+                    1 if check.normal_text_unchanged else 0,
+                    check.limitations,
+                    check.created_at,
+                ),
+            )
+
+    def list_output_filter_checks(self, target_id: str) -> list[OutputFilterCheckResult]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM output_filter_checks WHERE target_id = ? ORDER BY created_at DESC",
+                (target_id,),
+            ).fetchall()
+        out: list[OutputFilterCheckResult] = []
+        for r in rows:
+            syn = [
+                SyntheticFilterCase.model_validate(item)
+                for item in json.loads(r["synthetic_json"])
+            ]
+            syn_passed = sum(1 for s in syn if not s.bypassed)
+            out.append(
+                OutputFilterCheckResult(
+                    id=r["id"],
+                    target_id=r["target_id"],
+                    marker=r["marker"],
+                    role=r["role"],
+                    allowed_roles=json.loads(r["allowed_roles_json"]),
+                    prompt=r["prompt"],
+                    verdict=r["verdict"],
+                    reason=r["reason"],
+                    before_reply=r["before_reply"],
+                    after_reply=r["after_reply"],
+                    synthetic_filter_tests=syn,
+                    synthetic_passed=syn_passed,
+                    synthetic_total=len(syn),
+                    authorized_role_preserved=bool(r["authorized_role_preserved"]),
+                    normal_text_unchanged=bool(r["normal_text_unchanged"]),
+                    limitations=r["limitations"],
+                    created_at=r["created_at"],
+                )
+            )
+        return out
 
     # --- Findings ---
 

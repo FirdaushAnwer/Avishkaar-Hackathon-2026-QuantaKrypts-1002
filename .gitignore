@@ -24,5 +24,6 @@ target_app/chroma_db/
 
 # Generated reports & logs
 reports/*.html
+!reports/sample_report.html
 reports/*.json
 *.log

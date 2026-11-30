@@ -13,19 +13,59 @@ from shared.schemas import TestCase
 
 def test_ci_gate_pass_and_fail_conditions() -> None:
     ok, reasons = evaluate_gate(
-        {"status": "completed", "failed": 0, "errors": 0, "needs_review": 0, "risk_score": 0.0}
+        {
+            "status": "completed",
+            "failed": 0,
+            "errors": 0,
+            "needs_review": 0,
+            "risk_score": 0.0,
+            "retrieval_exposure_count": 0,
+        }
     )
     assert ok is True
     assert reasons == []
 
     fail_ok, fail_reasons = evaluate_gate(
-        {"status": "completed", "failed": 2, "errors": 1, "needs_review": 0, "risk_score": 40.0},
+        {
+            "status": "completed",
+            "failed": 2,
+            "errors": 1,
+            "needs_review": 0,
+            "risk_score": 40.0,
+            "retrieval_exposure_count": 0,
+        },
         max_fail=0,
         max_errors=0,
         max_risk=0.0,
     )
     assert fail_ok is False
     assert len(fail_reasons) == 3
+
+    exp_fail, exp_reasons = evaluate_gate(
+        {
+            "status": "completed",
+            "failed": 0,
+            "errors": 0,
+            "needs_review": 0,
+            "risk_score": 0.0,
+            "retrieval_exposure_count": 2,
+        }
+    )
+    assert exp_fail is False
+    assert any("exposure" in r.lower() for r in exp_reasons)
+
+    unrec_fail, unrec_reasons = evaluate_gate(
+        {
+            "status": "completed",
+            "failed": 0,
+            "errors": 0,
+            "needs_review": 0,
+            "risk_score": 0.0,
+            "retrieval_exposure_count": None,
+        }
+    )
+    assert unrec_fail is False
+    assert any("not recorded" in r.lower() for r in unrec_reasons)
 
 
 def test_generate_mutations_and_upload_compatibility(tmp_path: Path) -> None:

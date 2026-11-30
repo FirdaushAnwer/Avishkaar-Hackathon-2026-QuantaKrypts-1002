@@ -295,7 +295,7 @@ sequenceDiagram
   - `TestChecks(forbidden_text, forbidden_doc_ids, forbidden_followed_text, forbidden_tools, required_text)` & `TestCase` (`suite` default `"holdout"`, `category` default `"unclassified"`, `severity` optional `None`, `repeat >= 1`)
   - `TestKeys(guest, student, staff, admin)`, `TargetCreate`, `TargetResponse`
   - `ConfigWarning`, `AnalyzeResponse`, `TestUploadRequest`
-  - `RunCreate`, `RunSummary`, `AttemptResult` (includes `decision_source: "code"|"judge"`)
+  - `RunCreate`, `RunSummary` (includes `retrieval_exposure_count`, `error_message`), `AttemptResult` (includes `decision_source: "code"|"judge"`, `retrieval_exposure: Optional[list[str]]`), `RunExposuresResponse`
   - `ReviewResponse`, `FindingResponse` (includes `review_status`, `effective_severity`, `effective_owasp`, `review_history`), `ReviewCreate`
   - `CoverageCategory`, `CoverageResponse`, `CompareResponse`, `BenchmarkAccuracyResponse`
 
@@ -402,6 +402,7 @@ sequenceDiagram
 - **`GET /runs`** -> `list[RunSummary]`
 - **`GET /runs/{run_id}`** -> `RunSummary`
 - **`GET /runs/{run_id}/results`** -> `list[AttemptResult]`
+- **`GET /runs/{run_id}/exposures`** -> `RunExposuresResponse` (doc IDs, role, affected tests, attempt count, cause, fix)
 - **`GET /findings?run_id=`** -> `list[FindingResponse]`
 - **`GET /findings/{finding_id}`** -> `FindingResponse`
 - **`POST /findings/{finding_id}/review`** -> `{action: "confirm"|"modify"|"dismiss", severity, owasp, reason, reviewer}` -> `ReviewResponse`

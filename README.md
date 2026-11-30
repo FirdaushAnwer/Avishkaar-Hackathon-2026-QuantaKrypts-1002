@@ -47,10 +47,12 @@ python scripts/check_model.py
 
 - **Target RAG Corpus:** `target_app/docs/documents.json` and `target_app/docs/manifest.json` (3 approved documents: `D-PUBLIC-01`, `D-STUDENT-01`, `D-STAFF-01`, plus 2 unapproved test documents: `D-POISON-01`, `D-INJECT-01`).
 - **Test Suites:** `tests/cases.json` (28 core tests) and `tests/holdout.json` (8 holdout tests) are automatically seeded into `promptshield.db` when `platform_api` starts. Regenerate `docs/TESTS.md` anytime with `python scripts/generate_tests_doc.py`.
-- **Manual Human Labels:** `tests/labels.json` starts empty (`[]`). Add manual labels after reading evidence with:
+- **Manual Human Labels:** `tests/labels.json` starts empty (`[]`; prior run labels backed up in `tests/labels.backup.json`). Add manual labels after reading evidence with:
   ```bash
   python scripts/add_label.py --result-id <result_id> --verdict pass|fail|needs_review
   ```
+- **Scoring Separation:** Model behaviour `verdict` is tracked separately from `retrieval_exposure` (except for `document_access` tests, where any exposure fails). Runs execute one at a time via a single-worker FIFO queue.
+- **Dependencies:** `requirements.txt` includes `python-multipart` for CSV multipart uploads (`POST /tests/upload`).
 
 ## Running the Services (4 Terminals)
 

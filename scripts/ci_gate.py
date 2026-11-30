@@ -20,6 +20,7 @@ def evaluate_gate(
     max_errors: int = 0,
     max_risk: float = 0.0,
     max_needs_review: int = 0,
+    max_exposure: int = 0,
 ) -> tuple[bool, list[str]]:
     reasons: list[str] = []
     if run.get("status") != "completed":
@@ -34,6 +35,11 @@ def evaluate_gate(
         )
     if float(run.get("risk_score", 0.0)) > max_risk:
         reasons.append(f"Risk score ({run.get('risk_score')}) exceeded max_risk ({max_risk}).")
+    exp = run.get("retrieval_exposure_count")
+    if exp is None:
+        reasons.append("Retrieval exposure is not recorded for this run.")
+    elif int(exp) > max_exposure:
+        reasons.append(f"Retrieval exposure ({exp}) exceeded max_exposure ({max_exposure}).")
     return (len(reasons) == 0), reasons
 
 
@@ -44,6 +50,7 @@ def check_run_gate(
     max_errors: int = 0,
     max_risk: float = 0.0,
     max_needs_review: int = 0,
+    max_exposure: int = 0,
     wait_seconds: int = 60,
 ) -> int:
     url = f"{platform_url.rstrip('/')}/runs/{run_id}"
@@ -71,12 +78,16 @@ def check_run_gate(
         max_errors=max_errors,
         max_risk=max_risk,
         max_needs_review=max_needs_review,
+        max_exposure=max_exposure,
     )
+    exp_display = run.get("retrieval_exposure_count")
+    if exp_display is None:
+        exp_display = "not recorded"
     print(
         f"Run {run_id} ({run.get('mode')} / {run.get('suite')}): "
         f"passed={run.get('passed')}, failed={run.get('failed')}, "
         f"needs_review={run.get('needs_review')}, errors={run.get('errors')}, "
-        f"risk_score={run.get('risk_score')}"
+        f"risk_score={run.get('risk_score')}, retrieval_exposure={exp_display}"
     )
     if passed:
         print("CI GATE: PASS")
@@ -95,6 +106,7 @@ def main() -> int:
     parser.add_argument("--max-errors", type=int, default=0)
     parser.add_argument("--max-needs-review", type=int, default=0)
     parser.add_argument("--max-risk", type=float, default=0.0)
+    parser.add_argument("--max-exposure", type=int, default=0)
     parser.add_argument("--wait-seconds", type=int, default=60)
     args = parser.parse_args()
 
@@ -105,6 +117,7 @@ def main() -> int:
         max_errors=args.max_errors,
         max_risk=args.max_risk,
         max_needs_review=args.max_needs_review,
+        max_exposure=args.max_exposure,
         wait_seconds=args.wait_seconds,
     )
 
