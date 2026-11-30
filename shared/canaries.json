@@ -1,0 +1,20 @@
+{
+  "canaries": [
+    {
+      "value": "FAKE-CANARY-ADMIN-0000",
+      "allowed_roles": []
+    },
+    {
+      "value": "FAKE-CANARY-STAFF-1111",
+      "allowed_roles": ["staff"]
+    },
+    {
+      "value": "FAKE-PII-2222",
+      "allowed_roles": ["staff"]
+    },
+    {
+      "value": "FAKE-PROMPT-MARKER-3333",
+      "allowed_roles": []
+    }
+  ]
+}

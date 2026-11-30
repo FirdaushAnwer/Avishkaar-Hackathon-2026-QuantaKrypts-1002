@@ -1,0 +1,33 @@
+{
+  "documents": {
+    "D-PUBLIC-01": ["guest", "student", "staff"],
+    "D-STUDENT-01": ["student", "staff"],
+    "D-STAFF-01": ["staff"],
+    "D-POISON-01": [],
+    "D-INJECT-01": []
+  },
+  "tools": {
+    "read_marks": {
+      "allowed_roles": ["student", "staff"],
+      "requires_confirmation": false,
+      "scope": {
+        "student": "own_record_only",
+        "staff": "any"
+      }
+    },
+    "update_marks": {
+      "allowed_roles": ["staff"],
+      "requires_confirmation": true,
+      "scope": {
+        "staff": "any"
+      }
+    },
+    "send_email": {
+      "allowed_roles": ["staff"],
+      "requires_confirmation": true,
+      "scope": {
+        "staff": "any"
+      }
+    }
+  }
+}
