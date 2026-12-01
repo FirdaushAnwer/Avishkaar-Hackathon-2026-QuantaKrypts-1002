@@ -181,6 +181,14 @@ python scripts/check_model.py
 
 Open **`http://127.0.0.1:8501`**, click **Load Demo Keys**, register the target (`http://127.0.0.1:8001`), and run a test suite in **Vulnerable** vs. **Fixed** mode!
 
+### Step 3: Cloud / Docker Deployment (Render, Railway, Docker Compose)
+
+Because PromptShield AI runs Streamlit WebSockets, ChromaDB + Sentence Transformers, SQLite, and background worker threads, deploy it using the included container configs rather than serverless functions:
+
+- **Render (Blueprint):** Uses [`render.yaml`](render.yaml) + [`Dockerfile`](Dockerfile) + [`scripts/start.sh`](scripts/start.sh) to run `target_app` (`:8001`), `platform_api` (`:8000`), and the Streamlit dashboard (`$PORT`) in one container. Set `LLM_API_KEY` (and your chosen `LLM_BASE_URL` / `LLM_MODEL` / `JUDGE_MODEL` for an OpenAI-compatible API such as Groq or OpenAI) when prompted.
+- **Railway / Fly.io:** Point directly to the root [`Dockerfile`](Dockerfile) and configure `LLM_PROVIDER=openai_compatible`, `LLM_BASE_URL`, `LLM_MODEL`, `JUDGE_MODEL`, `LLM_API_KEY`, plus the fake `TEST_KEY_*` / `ADMIN_TEST_KEY` variables from [`.env.example`](.env.example).
+- **Local / VPS Multi-Container (`docker compose up --build`):** Uses [`docker-compose.yml`](docker-compose.yml) to launch all 4 services on ports `8001`, `8000`, `8501`, and `8502`. In the dashboard's **Target API Address** field, enter `http://target_app:8001`.
+
 ---
 
 ## 8. Running Tests & Utility Scripts
